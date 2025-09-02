@@ -5,11 +5,15 @@ import React, { useState } from "react";
 import {
   Alert,
   FlatList,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
+  TouchableWithoutFeedback,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -66,7 +70,7 @@ export default function HomeScreen() {
   const [searchText, setSearchText] = useState<string>("");
   const [selectedCategory, setSelectedCategory] = useState<string>("ทั้งหมด");
   const [editingBook, setEditingBook] = useState<Book | null>(null);
-  
+
   const [newBook, setNewBook] = useState<NewBookForm>({
     title: "",
     author: "",
@@ -76,18 +80,21 @@ export default function HomeScreen() {
 
   // ฟิลเตอร์หนังสือตามการค้นหาและหมวดหมู่
   const filteredBooks = books.filter((book) => {
-    const matchesSearch = 
+    const matchesSearch =
       book.title.toLowerCase().includes(searchText.toLowerCase()) ||
       book.author.toLowerCase().includes(searchText.toLowerCase());
-    
-    const matchesCategory = 
+
+    const matchesCategory =
       selectedCategory === "ทั้งหมด" || book.category === selectedCategory;
-    
+
     return matchesSearch && matchesCategory;
   });
 
   // รายการหมวดหมู่ที่ไม่ซ้ำ
-  const categories = ["ทั้งหมด", ...new Set(books.map(book => book.category))];
+  const categories = [
+    "ทั้งหมด",
+    ...new Set(books.map((book) => book.category)),
+  ];
 
   // เปิด Modal สำหรับเพิ่มหนังสือใหม่
   const openAddModal = (): void => {
@@ -117,9 +124,9 @@ export default function HomeScreen() {
 
     if (editingBook) {
       // แก้ไขหนังสือเดิม
-      setBooks(prevBooks => 
-        prevBooks.map(book => 
-          book.id === editingBook.id 
+      setBooks((prevBooks) =>
+        prevBooks.map((book) =>
+          book.id === editingBook.id
             ? {
                 ...book,
                 title: newBook.title.trim(),
@@ -140,7 +147,7 @@ export default function HomeScreen() {
         year: newBook.year.trim() || "ไม่ระบุ",
         category: newBook.category.trim() || "ทั่วไป",
       };
-      setBooks(prevBooks => [...prevBooks, book]);
+      setBooks((prevBooks) => [...prevBooks, book]);
       Alert.alert("สำเร็จ", "เพิ่มหนังสือใหม่เรียบร้อยแล้ว");
     }
 
@@ -157,7 +164,7 @@ export default function HomeScreen() {
         text: "ลบ",
         style: "destructive",
         onPress: () =>
-          setBooks(prevBooks => prevBooks.filter(book => book.id !== id)),
+          setBooks((prevBooks) => prevBooks.filter((book) => book.id !== id)),
       },
     ]);
   };
@@ -167,7 +174,7 @@ export default function HomeScreen() {
     field: keyof NewBookForm,
     value: string
   ): void => {
-    setNewBook(prev => ({ ...prev, [field]: value }));
+    setNewBook((prev) => ({ ...prev, [field]: value }));
   };
 
   // ล้างการค้นหา
@@ -187,7 +194,7 @@ export default function HomeScreen() {
           <Text style={styles.bookCategory}>หมวด: {item.category}</Text>
         </View>
       </View>
-      
+
       <View style={styles.actionButtons}>
         <TouchableOpacity
           style={styles.editButton}
@@ -195,7 +202,7 @@ export default function HomeScreen() {
         >
           <IconSymbol name="pencil" size={18} color="#007AFF" />
         </TouchableOpacity>
-        
+
         <TouchableOpacity
           style={styles.deleteButton}
           onPress={() => deleteBook(item.id)}
@@ -210,10 +217,7 @@ export default function HomeScreen() {
     <SafeAreaView style={styles.container}>
       <ThemedView style={styles.header}>
         <ThemedText style={styles.headerTitle}>หนังสือทั้งหมด</ThemedText>
-        <TouchableOpacity
-          style={styles.addButton}
-          onPress={openAddModal}
-        >
+        <TouchableOpacity style={styles.addButton} onPress={openAddModal}>
           <IconSymbol name="plus" size={24} color="#fff" />
           <Text style={styles.addButtonText}>เพิ่มหนังสือ</Text>
         </TouchableOpacity>
@@ -248,14 +252,15 @@ export default function HomeScreen() {
               <TouchableOpacity
                 style={[
                   styles.categoryButton,
-                  selectedCategory === item && styles.categoryButtonActive
+                  selectedCategory === item && styles.categoryButtonActive,
                 ]}
                 onPress={() => setSelectedCategory(item)}
               >
                 <Text
                   style={[
                     styles.categoryButtonText,
-                    selectedCategory === item && styles.categoryButtonTextActive
+                    selectedCategory === item &&
+                      styles.categoryButtonTextActive,
                   ]}
                 >
                   {item}
@@ -281,25 +286,23 @@ export default function HomeScreen() {
       <FlatList<Book>
         data={filteredBooks}
         keyExtractor={(item: Book) => item.id}
-        renderItem={({ item }: { item: Book }) => 
+        renderItem={({ item }: { item: Book }) => (
           <BookItem item={item} onEdit={openEditModal} />
-        }
+        )}
         contentContainerStyle={styles.listContainer}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <IconSymbol name="book.closed" size={64} color="#ccc" />
             <Text style={styles.emptyText}>
-              {searchText || selectedCategory !== "ทั้งหมด" 
-                ? "ไม่พบหนังสือที่ตรงกับการค้นหา" 
-                : "ยังไม่มีหนังสือในคลัง"
-              }
+              {searchText || selectedCategory !== "ทั้งหมด"
+                ? "ไม่พบหนังสือที่ตรงกับการค้นหา"
+                : "ยังไม่มีหนังสือในคลัง"}
             </Text>
             <Text style={styles.emptySubText}>
               {searchText || selectedCategory !== "ทั้งหมด"
                 ? "ลองเปลี่ยนคำค้นหาหรือหมวดหมู่"
-                : "เริ่มต้นโดยการเพิ่มหนังสือเล่มแรกของคุณ"
-              }
+                : "เริ่มต้นโดยการเพิ่มหนังสือเล่มแรกของคุณ"}
             </Text>
           </View>
         }
@@ -312,68 +315,90 @@ export default function HomeScreen() {
         visible={modalVisible}
         onRequestClose={() => setModalVisible(false)}
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>
-              {editingBook ? "แก้ไขหนังสือ" : "เพิ่มหนังสือใหม่"}
-            </Text>
-
-            <TextInput
-              style={styles.input}
-              placeholder="ชื่อหนังสือ *"
-              placeholderTextColor="#666"
-              value={newBook.title}
-              onChangeText={(text: string) => updateNewBookField("title", text)}
-            />
-
-            <TextInput
-              style={styles.input}
-              placeholder="ผู้แต่ง *"
-              placeholderTextColor="#666"
-              value={newBook.author}
-              onChangeText={(text: string) =>
-                updateNewBookField("author", text)
-              }
-            />
-
-            <TextInput
-              style={styles.input}
-              placeholder="ปีที่พิมพ์"
-              placeholderTextColor="#666"
-              value={newBook.year}
-              onChangeText={(text: string) => updateNewBookField("year", text)}
-              keyboardType="numeric"
-            />
-
-            <TextInput
-              style={styles.input}
-              placeholder="หมวดหมู่"
-              placeholderTextColor="#666"
-              value={newBook.category}
-              onChangeText={(text: string) =>
-                updateNewBookField("category", text)
-              }
-            />
-
-            <View style={styles.modalButtons}>
-              <TouchableOpacity
-                style={styles.cancelButton}
-                onPress={() => {
-                  setModalVisible(false);
-                  setEditingBook(null);
-                }}
+        <TouchableWithoutFeedback onPress={() => setModalVisible(false)}>
+          <View style={styles.modalOverlay}>
+            <TouchableWithoutFeedback onPress={() => {}}>
+              <KeyboardAvoidingView
+                behavior={Platform.OS === "ios" ? "padding" : "height"}
+                style={styles.keyboardAvoidingView}
               >
-                <Text style={styles.cancelButtonText}>ยกเลิก</Text>
-              </TouchableOpacity>
+                <ScrollView
+                  contentContainerStyle={styles.scrollViewContent}
+                  keyboardShouldPersistTaps="handled"
+                  showsVerticalScrollIndicator={false}
+                >
+                  <View style={styles.modalContent}>
+                    <Text style={styles.modalTitle}>
+                      {editingBook ? "แก้ไขหนังสือ" : "เพิ่มหนังสือใหม่"}
+                    </Text>
 
-              <TouchableOpacity style={styles.saveButton} onPress={saveBook}>
-                <Text style={styles.saveButtonText}>
-                  {editingBook ? "บันทึกการแก้ไข" : "บันทึก"}
-                </Text>
-              </TouchableOpacity>
-            </View>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="ชื่อหนังสือ *"
+                      placeholderTextColor="#666"
+                      value={newBook.title}
+                      onChangeText={(text: string) =>
+                        updateNewBookField("title", text)
+                      }
+                    />
+
+                    <TextInput
+                      style={styles.input}
+                      placeholder="ผู้แต่ง *"
+                      placeholderTextColor="#666"
+                      value={newBook.author}
+                      onChangeText={(text: string) =>
+                        updateNewBookField("author", text)
+                      }
+                    />
+
+                    <TextInput
+                      style={styles.input}
+                      placeholder="ปีที่พิมพ์"
+                      placeholderTextColor="#666"
+                      value={newBook.year}
+                      onChangeText={(text: string) =>
+                        updateNewBookField("year", text)
+                      }
+                      keyboardType="numeric"
+                    />
+
+                    <TextInput
+                      style={styles.input}
+                      placeholder="หมวดหมู่"
+                      placeholderTextColor="#666"
+                      value={newBook.category}
+                      onChangeText={(text: string) =>
+                        updateNewBookField("category", text)
+                      }
+                    />
+
+                    <View style={styles.modalButtons}>
+                      <TouchableOpacity
+                        style={styles.cancelButton}
+                        onPress={() => {
+                          setModalVisible(false);
+                          setEditingBook(null);
+                        }}
+                      >
+                        <Text style={styles.cancelButtonText}>ยกเลิก</Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        style={styles.saveButton}
+                        onPress={saveBook}
+                      >
+                        <Text style={styles.saveButtonText}>
+                          {editingBook ? "บันทึกการแก้ไข" : "บันทึก"}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                </ScrollView>
+              </KeyboardAvoidingView>
+            </TouchableWithoutFeedback>
           </View>
-        </View>
+        </TouchableWithoutFeedback>
       </Modal>
     </SafeAreaView>
   );
@@ -564,13 +589,16 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.5)",
     justifyContent: "center",
     alignItems: "center",
+    paddingHorizontal: 20,
   },
   modalContent: {
     backgroundColor: "#fff",
     borderRadius: 16,
     padding: 24,
-    width: "90%",
+    width: "100%",
     maxWidth: 400,
+    minWidth: 320,
+    alignSelf: "center",
   },
   modalTitle: {
     fontSize: 20,
@@ -617,5 +645,18 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: "#fff",
     fontWeight: "600",
+  },
+  keyboardAvoidingView: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    width: "100%",
+  },
+  scrollViewContent: {
+    flexGrow: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingVertical: 20,
+    width: "100%",
   },
 });
