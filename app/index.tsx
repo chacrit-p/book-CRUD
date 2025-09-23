@@ -1,6 +1,3 @@
-import { ThemedText } from "@/components/ThemedText";
-import { ThemedView } from "@/components/ThemedView";
-import { IconSymbol } from "@/components/ui/IconSymbol";
 import React, { useState } from "react";
 import {
   Alert,
@@ -17,6 +14,10 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import AuthenticationScreen from "../components/AuthenticationScreen";
+import { ThemedText } from "../components/ThemedText";
+import { ThemedView } from "../components/ThemedView";
+import { IconSymbol } from "../components/ui/IconSymbol";
 
 // Type definitions
 interface Book {
@@ -40,6 +41,8 @@ interface BookItemProps {
 }
 
 export default function HomeScreen() {
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+
   // ข้อมูลหนังสือตัวอย่าง
   const [books, setBooks] = useState<Book[]>([
     {
@@ -182,6 +185,14 @@ export default function HomeScreen() {
     setSearchText("");
     setSelectedCategory("ทั้งหมด");
   };
+
+  const handleAuthSuccess = () => {
+    setIsAuthenticated(true);
+  };
+
+  if (!isAuthenticated) {
+    return <AuthenticationScreen onAuthSuccess={handleAuthSuccess} />;
+  }
 
   // Component แสดงรายการหนังสือ
   const BookItem: React.FC<BookItemProps> = ({ item, onEdit }) => (
